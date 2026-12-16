@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Panzio.Data;
 using Panzio.DTOs;
 using Panzio.Models;
+using Panzio.Services;
 
 namespace Panzio.Controllers
 {
@@ -11,10 +12,12 @@ namespace Panzio.Controllers
     public class BookingsController : ControllerBase
     {
         private readonly HotelDbContext _context;
+        private readonly BookingService _bookingService;
 
-        public BookingsController(HotelDbContext context)
+        public BookingsController(HotelDbContext context, BookingService bookingService)
         {
             _context = context;
+            _bookingService = bookingService;
         }
 
         // GET: api/Bookings
@@ -76,32 +79,17 @@ namespace Panzio.Controllers
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutBooking(int id, BookingPutDto dto)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var (found, success, error) = await _bookingService.UpdateBookingAsync(id, dto);
 
-            if (booking == null)
+            if (!found)
             {
                 return NotFound();
             }
-            
-            var room = await _context.Rooms
-                .Include(r => r.RoomType)
-                .FirstOrDefaultAsync(r => r.Id == dto.RoomId);
 
-            if (room == null)
+            if (!success)
             {
-                return BadRequest($"Room with ID {dto.RoomId} does not exist.");
+                return BadRequest(error);
             }
-            
-            var nights = Math.Max(1, dto.CheckOut.DayNumber - dto.CheckIn.DayNumber);
-            
-            booking.GuestId = dto.GuestId;
-            booking.RoomId = dto.RoomId;
-            booking.CheckIn = dto.CheckIn;
-            booking.CheckOut = dto.CheckOut;
-            booking.NumberOfGuests = dto.NumberOfGuests;
-            booking.TotalPrice = nights * room.RoomType.PricePerNight;
-            
-            await _context.SaveChangesAsync();
             
             return NoContent();
         }
@@ -111,49 +99,32 @@ namespace Panzio.Controllers
         [HttpPost]
         public async Task<ActionResult<BookingGetDto>> PostBooking(BookingPostDto dto)
         {
-            var room = await _context.Rooms
-                .Include(r => r.RoomType)
-                .FirstOrDefaultAsync(r => r.Id == dto.RoomId);
-            if (room == null)
+            var (success, error, createdDto) = await _bookingService.CreateBookingAsync(dto);
+
+            if (!success || createdDto == null)
             {
-                return BadRequest($"Room with ID {dto.RoomId} does not exist.");
+                return BadRequest(error);
             }
             
-            var nights = Math.Max(1, dto.CheckOut.DayNumber - dto.CheckIn.DayNumber);
+            return CreatedAtAction(nameof(GetBooking), new { id = createdDto.Id }, createdDto);
+        }
+        // PATCH: api/Bookings/5/status
+        [HttpPatch("{id:int}/status/{newStatus}")]
+        public async Task<IActionResult> UpdateBookingStatus(int id, BookingStatus newStatus)
+        {
+            var (found, success, error) = await _bookingService.UpdateStatusAsync(id, newStatus);
 
-            var booking = new Booking()
+            if (!found)
             {
-                GuestId = dto.GuestId,
-                RoomId = dto.RoomId,
-                CheckIn = dto.CheckIn,
-                CheckOut = dto.CheckOut,
-                NumberOfGuests = dto.NumberOfGuests,
-                Status = BookingStatus.Pending,
-                TotalPrice = nights * room.RoomType.PricePerNight,
-                CreatedAt = DateTime.UtcNow
-            };
-            _context.Bookings.Add(booking);
-            await _context.SaveChangesAsync();
+                return NotFound();
+            }
+
+            if (!success)
+            {
+                return BadRequest(error);
+            }
             
-            var createdDto = await _context.Bookings
-                .Where(b => b.Id == booking.Id)
-                .Select(b => new BookingGetDto(
-                    b.Id,
-                    b.GuestId,
-                    b.Guest.Name,
-                    b.RoomId,
-                    b.Room.Number,
-                    b.Room.RoomType.Name,
-                    b.CheckIn,
-                    b.CheckOut,
-                    b.NumberOfGuests,
-                    b.Status,
-                    b.TotalPrice,
-                    b.CreatedAt
-                ))
-                .FirstAsync();
-            
-            return CreatedAtAction(nameof(GetBooking), new { id = booking.Id }, createdDto);
+            return NoContent();
         }
 
         // DELETE: api/Bookings/5
