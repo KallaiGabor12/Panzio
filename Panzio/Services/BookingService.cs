@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Panzio.Data;
 using Panzio.DTOs;
+using Panzio.Extensions;
 using Panzio.Models;
 
 namespace Panzio.Services;
@@ -21,6 +22,27 @@ public class BookingService
     public BookingService(HotelDbContext context)
     {
         _context = context;
+    }
+    public async Task<PagedResultDto<BookingGetDto>> GetBookingsAsync(int page = 1, int pageSize = 10)
+    {
+        return await _context.Bookings
+            .AsNoTracking()
+            .OrderBy(b => b.Id)
+            .Select(b => new BookingGetDto(
+                b.Id,
+                b.GuestId,
+                b.Guest.Name,
+                b.RoomId,
+                b.Room.Number,
+                b.Room.RoomType.Name,
+                b.CheckIn,
+                b.CheckOut,
+                b.NumberOfGuests,
+                b.Status,
+                b.TotalPrice,
+                b.CreatedAt
+            ))
+            .ToPagedResultAsync(page, pageSize);
     }
 
     public async Task<(bool Success, string? Error, BookingGetDto? Booking)> CreateBookingAsync(BookingPostDto dto)
