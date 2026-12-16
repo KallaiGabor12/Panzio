@@ -23,8 +23,8 @@ builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<GuestService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<ReportsService>();
-builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<RoomTypeService>();
+builder.Services.AddScoped<RoomService>();
 
 builder.Services.AddControllers();
 

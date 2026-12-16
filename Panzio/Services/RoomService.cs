@@ -203,7 +203,7 @@ public class RoomService
             "capacity" => descending
                 ? query.OrderByDescending(room => room.RoomType.Capacity)
                 : query.OrderBy(room => room.RoomType.Capacity),
-            // SQLite has no native decimal type, so sort on a double.
+            //SQLite has no native decimal type, so sort on a double.
             "price" => descending
                 ? query.OrderByDescending(room => (double)room.RoomType.PricePerNight)
                 : query.OrderBy(room => (double)room.RoomType.PricePerNight),

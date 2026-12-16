@@ -12,6 +12,7 @@ namespace Panzio.Controllers
     public class RoomController : ControllerBase
     {
         private readonly HotelDbContext _context;
+
         private readonly RoomService _roomService;
 
         public RoomController(HotelDbContext context, RoomService roomService)
