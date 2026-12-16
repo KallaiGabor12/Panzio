@@ -22,11 +22,21 @@ namespace Panzio.Controllers
 
         // GET: api/Bookings
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<BookingGetDto>>> GetBookings(
+        public async Task<ActionResult<PagedResultDto<BookingGetDto>>> GetBookings(
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 10)
+            [FromQuery] int pageSize = 10,
+            [FromQuery] int? guestId = null,
+            [FromQuery] BookingStatus? status = null,
+            [FromQuery] DateOnly? periodStart = null,
+            [FromQuery] DateOnly? periodEnd = null)
         {
-            var books = await _bookingService.GetBookingsAsync(page, pageSize);
+            var books = await _bookingService.GetBookingsAsync(
+                page,
+                pageSize,
+                guestId,
+                status,
+                periodStart,
+                periodEnd);
             return Ok(books);
         }
 

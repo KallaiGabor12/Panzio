@@ -23,10 +23,42 @@ public class BookingService
     {
         _context = context;
     }
-    public async Task<PagedResultDto<BookingGetDto>> GetBookingsAsync(int page = 1, int pageSize = 10)
+    public async Task<PagedResultDto<BookingGetDto>> GetBookingsAsync(
+        int page = 1,
+        int pageSize = 10,
+        int? guestId = null,
+        BookingStatus? status = null,
+        DateOnly? periodStart = null,
+        DateOnly? periodEnd = null)
     {
-        return await _context.Bookings
-            .AsNoTracking()
+        var query = _context.Bookings.AsNoTracking();
+
+        if (periodStart > periodEnd)
+        {
+            (periodStart, periodEnd) = (periodEnd, periodStart);
+        }
+
+        if (guestId.HasValue)
+        {
+            query = query.Where(booking => booking.GuestId == guestId.Value);
+        }
+
+        if (status.HasValue)
+        {
+            query = query.Where(booking => booking.Status == status.Value);
+        }
+
+        if (periodStart.HasValue)
+        {
+            query = query.Where(booking => booking.CheckOut > periodStart.Value);
+        }
+
+        if (periodEnd.HasValue)
+        {
+            query = query.Where(booking => booking.CheckIn < periodEnd.Value);
+        }
+
+        return await query
             .OrderBy(b => b.Id)
             .Select(b => new BookingGetDto(
                 b.Id,
