@@ -75,7 +75,7 @@ namespace Panzio.Controllers
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutBooking(int id, BookingPutDto dto)
         {
-            var (found, success, error) = await _bookingService.UpdateBookingAsync(id, dto);
+            var (found, success, error, errorCode) = await _bookingService.UpdateBookingAsync(id, dto);
 
             if (!found)
             {
@@ -84,7 +84,7 @@ namespace Panzio.Controllers
 
             if (!success)
             {
-                return BadRequest(error);
+                return StatusCode(errorCode ?? StatusCodes.Status400BadRequest, error);
             }
             
             return NoContent();
@@ -95,11 +95,11 @@ namespace Panzio.Controllers
         [HttpPost]
         public async Task<ActionResult<BookingGetDto>> PostBooking(BookingPostDto dto)
         {
-            var (success, error, createdDto) = await _bookingService.CreateBookingAsync(dto);
+            var (success, error, errorCode, createdDto) = await _bookingService.CreateBookingAsync(dto);
 
             if (!success || createdDto == null)
             {
-                return BadRequest(error);
+                return StatusCode(errorCode ?? StatusCodes.Status400BadRequest, error);
             }
             
             return CreatedAtAction(nameof(GetBooking), new { id = createdDto.Id }, createdDto);
@@ -118,7 +118,7 @@ namespace Panzio.Controllers
 
             if (!success)
             {
-                return BadRequest(error);
+                return Conflict(error);
             }
             
             return NoContent();

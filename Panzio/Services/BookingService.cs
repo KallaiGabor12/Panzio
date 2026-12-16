@@ -77,9 +77,10 @@ public class BookingService
             .ToPagedResultAsync(page, pageSize);
     }
 
-    public async Task<(bool Success, string? Error, BookingGetDto? Booking)> CreateBookingAsync(BookingPostDto dto)
+    public async Task<(bool Success, string? Error, int? ErrorCode, BookingGetDto? Booking)> CreateBookingAsync(
+        BookingPostDto dto)
     {
-        var (error, room, nights) = await ValidateBookingAsync(
+        var (error, errorCode, room, nights) = await ValidateBookingAsync(
             dto.GuestId,
             dto.RoomId,
             dto.CheckIn,
@@ -89,7 +90,7 @@ public class BookingService
 
         if (error != null || room == null)
         {
-            return (true, error ?? "Invalid booking data.", null);
+            return (false, error ?? "Invalid booking data.", errorCode ?? StatusCodes.Status400BadRequest, null);
         }
 
         var booking = new Booking
@@ -108,24 +109,26 @@ public class BookingService
         await _context.SaveChangesAsync();
 
         var createdDto = await ProjectBookingToDtoAsync(booking.Id);
-        return (true, null, createdDto);
+        return (true, null, null, createdDto);
     }
 
-    public async Task<(bool Found, bool Success, string? Error)> UpdateBookingAsync(int id, BookingPutDto dto)
+    public async Task<(bool Found, bool Success, string? Error, int? ErrorCode)> UpdateBookingAsync(
+        int id,
+        BookingPutDto dto)
     {
         var booking = await _context.Bookings.FindAsync(id);
         if (booking == null)
         {
-            return (false, false, null);
+            return (false, false, null, null);
         }
 
         var editError = ValidateBookingCanBeModified(booking);
         if (editError != null)
         {
-            return (true, false, editError);
+            return (true, false, editError, StatusCodes.Status409Conflict);
         }
 
-        var (error, room, nights) = await ValidateBookingAsync(
+        var (error, errorCode, room, nights) = await ValidateBookingAsync(
             dto.GuestId,
             dto.RoomId,
             dto.CheckIn,
@@ -135,7 +138,8 @@ public class BookingService
 
         if (error != null || room == null)
         {
-            return (true, false, error ?? "Invalid booking data.");
+            return (true, false, error ?? "Invalid booking data.",
+                errorCode ?? StatusCodes.Status400BadRequest);
         }
 
         booking.GuestId = dto.GuestId;
@@ -146,7 +150,7 @@ public class BookingService
         booking.TotalPrice = CalculateTotalPrice(nights, room.RoomType.PricePerNight);
 
         await _context.SaveChangesAsync();
-        return (true, true, null);
+        return (true, true, null, null);
     }
 
     public async Task<(bool Found, bool Success, string? Error)> UpdateStatusAsync(int id, BookingStatus newStatus)
@@ -190,7 +194,7 @@ public class BookingService
 
     // --- Reusable Validation & Domain Helpers ---
 
-    public async Task<(string? Error, Room? Room, int Nights)> ValidateBookingAsync(
+    public async Task<(string? Error, int? ErrorCode, Room? Room, int Nights)> ValidateBookingAsync(
         int guestId,
         int roomId,
         DateOnly checkIn,
@@ -201,28 +205,29 @@ public class BookingService
         var dateError = ValidateDates(checkIn, checkOut);
         if (dateError != null)
         {
-            return (dateError, null, 0);
+            return (dateError, StatusCodes.Status400BadRequest, null, 0);
         }
 
         var guestError = await ValidateGuestExistsAsync(guestId);
         if (guestError != null)
         {
-            return (guestError, null, 0);
+            return (guestError, StatusCodes.Status404NotFound, null, 0);
         }
 
-        var (roomError, room) = await ValidateRoomAsync(roomId, numberOfGuests);
+        var (roomError, roomErrorCode, room) = await ValidateRoomAsync(roomId, numberOfGuests);
         if (roomError != null || room == null)
         {
-            return (roomError, null, 0);
+            return (roomError, roomErrorCode, null, 0);
         }
 
-        var overlapError = await ValidateNoOverlapAsync(roomId, checkIn, checkOut, excludeBookingId);
+        var (overlapError, overlapErrorCode) =
+            await ValidateNoOverlapAsync(roomId, checkIn, checkOut, excludeBookingId);
         if (overlapError != null)
         {
-            return (overlapError, null, 0);
+            return (overlapError, overlapErrorCode, null, 0);
         }
 
-        return (null, room, CalculateNights(checkIn, checkOut));
+        return (null, null, room, CalculateNights(checkIn, checkOut));
     }
 
     public string? ValidateDates(DateOnly checkIn, DateOnly checkOut) =>
@@ -233,11 +238,13 @@ public class BookingService
             ? null
             : $"Guest with ID {guestId} does not exist.";
 
-    public async Task<(string? Error, Room? Room)> ValidateRoomAsync(int roomId, int numberOfGuests)
+    public async Task<(string? Error, int? ErrorCode, Room? Room)> ValidateRoomAsync(
+        int roomId,
+        int numberOfGuests)
     {
         if (numberOfGuests < 1)
         {
-            return ("Number of guests must be at least 1.", null);
+            return ("Number of guests must be at least 1.", StatusCodes.Status400BadRequest, null);
         }
 
         var room = await _context.Rooms
@@ -246,23 +253,25 @@ public class BookingService
 
         if (room == null)
         {
-            return ($"Room with ID {roomId} does not exist.", null);
+            return ($"Room with ID {roomId} does not exist.", StatusCodes.Status404NotFound, null);
         }
 
         if (!room.IsAvailable)
         {
-            return ($"Room {room.Number} is currently not active/available for booking.", null);
+            return ($"Room {room.Number} is currently not active/available for booking.",
+                StatusCodes.Status409Conflict, null);
         }
 
         if (numberOfGuests > room.RoomType.Capacity)
         {
-            return ($"Number of guests ({numberOfGuests}) exceeds room capacity ({room.RoomType.Capacity}).", null);
+            return ($"Number of guests ({numberOfGuests}) exceeds room capacity ({room.RoomType.Capacity}).",
+                StatusCodes.Status409Conflict, null);
         }
 
-        return (null, room);
+        return (null, null, room);
     }
 
-    public async Task<string?> ValidateNoOverlapAsync(
+    public async Task<(string? Error, int? ErrorCode)> ValidateNoOverlapAsync(
         int roomId,
         DateOnly checkIn,
         DateOnly checkOut,
@@ -274,8 +283,8 @@ public class BookingService
             .AnyAsync(b => b.CheckIn < checkOut && checkIn < b.CheckOut);
 
         return hasOverlap
-            ? "The selected room is already booked for the given date range."
-            : null;
+            ? ("The selected room is already booked for the given date range.", StatusCodes.Status409Conflict)
+            : (null, null);
     }
 
     public string? ValidateBookingCanBeModified(Booking booking) =>
