@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Panzio.Data;
 using Panzio.DTOs;
 using Panzio.Models;
+using Panzio.Services;
 
 namespace Panzio.Controllers
 {
@@ -11,10 +12,12 @@ namespace Panzio.Controllers
     public class RoomController : ControllerBase
     {
         private readonly HotelDbContext _context;
+        private readonly RoomService _roomService;
 
-        public RoomController(HotelDbContext context)
+        public RoomController(HotelDbContext context, RoomService roomService)
         {
             _context = context;
+            _roomService = roomService;
         }
 
         // GET: api/Room
