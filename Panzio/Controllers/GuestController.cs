@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Panzio.Data;
+using Panzio.DTOs;
 using Panzio.Models;
 
 namespace Panzio.Controllers
@@ -23,16 +19,33 @@ namespace Panzio.Controllers
 
         // GET: api/Guest
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Guest>>> GetGuests()
+        public async Task<ActionResult<IEnumerable<GuestGetDto>>> GetGuests()
         {
-            return await _context.Guests.ToListAsync();
+            var guests = await _context.Guests
+                .Select(guest => new GuestGetDto(
+                    guest.Id,
+                    guest.Name,
+                    guest.Email,
+                    guest.Phone,
+                    guest.RegisteredAt))
+                .ToListAsync();
+            
+            return Ok(guests);
         }
 
         // GET: api/Guest/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Guest>> GetGuest(int id)
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<GuestGetDto>> GetGuest(int id)
         {
-            var guest = await _context.Guests.FindAsync(id);
+            var guest = await _context.Guests
+                .Where(guest => guest.Id == id)
+                .Select(guest => new GuestGetDto(
+                    guest.Id,
+                    guest.Name,
+                    guest.Email,
+                    guest.Phone,
+                    guest.RegisteredAt))
+                .FirstOrDefaultAsync();
 
             if (guest == null)
             {
@@ -44,48 +57,53 @@ namespace Panzio.Controllers
 
         // PUT: api/Guest/5
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [HttpPut("{id}")]
-        public async Task<IActionResult> PutGuest(int id, Guest guest)
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> PutGuest(int id, GuestPutDto dto)
         {
-            if (id != guest.Id)
-            {
-                return BadRequest();
-            }
+            var guest = await _context.Guests.FindAsync(id);
 
-            _context.Entry(guest).State = EntityState.Modified;
-
-            try
+            if (guest == null)
             {
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!GuestExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-
-            return NoContent();
+            guest.Name = dto.Name;
+            guest.Email = dto.Email;
+            guest.Phone = dto.Phone;
+            
+            await _context.SaveChangesAsync();
+            
+            return  NoContent();
         }
 
         // POST: api/Guest
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Guest>> PostGuest(Guest guest)
+        public async Task<ActionResult<GuestGetDto>> PostGuest(GuestPostDto dto)
         {
+            var guest = new Guest()
+            {
+                Name = dto.Name,
+                Email = dto.Email,
+                Phone = dto.Phone
+            };
             _context.Guests.Add(guest);
             await _context.SaveChangesAsync();
-
-            return CreatedAtAction("GetGuest", new { id = guest.Id }, guest);
+            
+            var createdDto = await _context.Guests
+                .Where(g => g.Id == guest.Id)
+                .Select(g => new GuestGetDto(
+                    g.Id,
+                    g.Name,
+                    g.Email,
+                    g.Phone,
+                    g.RegisteredAt))
+                .FirstAsync();
+            
+            return CreatedAtAction(nameof(GetGuest), new { id = guest.Id }, createdDto);
         }
 
         // DELETE: api/Guest/5
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGuest(int id)
         {
             var guest = await _context.Guests.FindAsync(id);
