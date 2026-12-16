@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Panzio.Data;
+using Panzio.DTOs;
 using Panzio.Models;
 
 namespace Panzio.Controllers
@@ -23,14 +19,46 @@ namespace Panzio.Controllers
 
         // GET: api/RoomType
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<RoomType>>> GetRoomTypes()
+        public async Task<ActionResult<IEnumerable<RoomTypeGetDto>>> GetRoomTypes()
         {
-            return await _context.RoomTypes.ToListAsync();
+            var roomTypes = await _context.RoomTypes
+                .Select(roomType => new RoomTypeGetDto(
+                    roomType.Id,
+                    roomType.Name,
+                    roomType.Capacity,
+                    roomType.PricePerNight,
+                    roomType.Description))
+                .ToListAsync();
+
+            return Ok(roomTypes);
         }
 
         // GET: api/RoomType/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<RoomType>> GetRoomType(int id)
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<RoomTypeGetDto>> GetRoomType(int id)
+        {
+            var roomType = await _context.RoomTypes
+                .Where(roomType => roomType.Id == id)
+                .Select(roomType => new RoomTypeGetDto(
+                    roomType.Id,
+                    roomType.Name,
+                    roomType.Capacity,
+                    roomType.PricePerNight,
+                    roomType.Description))
+                .FirstOrDefaultAsync();
+
+            if (roomType == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(roomType);
+        }
+
+        // PUT: api/RoomType/5
+        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> PutRoomType(int id, RoomTypePutDto dto)
         {
             var roomType = await _context.RoomTypes.FindAsync(id);
 
@@ -38,54 +66,46 @@ namespace Panzio.Controllers
             {
                 return NotFound();
             }
-
-            return roomType;
-        }
-
-        // PUT: api/RoomType/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [HttpPut("{id}")]
-        public async Task<IActionResult> PutRoomType(int id, RoomType roomType)
-        {
-            if (id != roomType.Id)
-            {
-                return BadRequest();
-            }
-
-            _context.Entry(roomType).State = EntityState.Modified;
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!RoomTypeExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-
+            
+            roomType.Name = dto.Name;
+            roomType.Capacity = dto.Capacity;
+            roomType.PricePerNight = dto.PricePerNight;
+            roomType.Description = dto.Description;
+            
+            await _context.SaveChangesAsync();
+            
             return NoContent();
         }
 
         // POST: api/RoomType
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<RoomType>> PostRoomType(RoomType roomType)
+        public async Task<ActionResult<RoomTypeGetDto>> PostRoomType(RoomTypePostDto dto)
         {
+            var roomType = new RoomType()
+            {
+                Name = dto.Name,
+                Capacity = dto.Capacity,
+                PricePerNight = dto.PricePerNight,
+                Description = dto.Description
+            };
             _context.RoomTypes.Add(roomType);
             await _context.SaveChangesAsync();
-
-            return CreatedAtAction("GetRoomType", new { id = roomType.Id }, roomType);
+            
+            var createdDto = await _context.RoomTypes
+                .Where(rT => rT.Id == roomType.Id)
+                .Select(rT => new RoomTypeGetDto(
+                    rT.Id,
+                    rT.Name,
+                    rT.Capacity,
+                    rT.PricePerNight,
+                    rT.Description))
+                .FirstOrDefaultAsync();
+            
+            return CreatedAtAction(nameof(GetRoomType), new { id = roomType.Id }, createdDto);
         }
-
         // DELETE: api/RoomType/5
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteRoomType(int id)
         {
             var roomType = await _context.RoomTypes.FindAsync(id);
