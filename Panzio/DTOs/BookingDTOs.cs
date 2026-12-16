@@ -12,7 +12,7 @@ public record BookingGetDto(
     
     int RoomId,
     
-    string RoomNumber,
+    int RoomNumber,
     
     string RoomTypeName,
     

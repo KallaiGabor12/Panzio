@@ -8,7 +8,7 @@ public class Room
     public int Id { get; set; }
     
     [Required]
-    public string Number { get; set; } = string.Empty;
+    public int Number { get; set; }
     
     [Required]
     public int Floor { get; set; }

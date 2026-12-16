@@ -99,14 +99,14 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
 
         // 2. 8 Rooms
         modelBuilder.Entity<Room>().HasData(
-            new Room { Id = 1, Number = "101", Floor = 1, RoomTypeId = 1, IsAvailable = true },
-            new Room { Id = 2, Number = "102", Floor = 1, RoomTypeId = 1, IsAvailable = true },
-            new Room { Id = 3, Number = "103", Floor = 1, RoomTypeId = 1, IsAvailable = false },
-            new Room { Id = 4, Number = "201", Floor = 2, RoomTypeId = 2, IsAvailable = true },
-            new Room { Id = 5, Number = "202", Floor = 2, RoomTypeId = 2, IsAvailable = true },
-            new Room { Id = 6, Number = "203", Floor = 2, RoomTypeId = 2, IsAvailable = true },
-            new Room { Id = 7, Number = "301", Floor = 3, RoomTypeId = 3, IsAvailable = true },
-            new Room { Id = 8, Number = "302", Floor = 3, RoomTypeId = 3, IsAvailable = true }
+            new Room { Id = 1, Number = 101, Floor = 1, RoomTypeId = 1, IsAvailable = true },
+            new Room { Id = 2, Number = 102, Floor = 1, RoomTypeId = 1, IsAvailable = true },
+            new Room { Id = 3, Number = 103, Floor = 1, RoomTypeId = 1, IsAvailable = false },
+            new Room { Id = 4, Number = 201, Floor = 2, RoomTypeId = 2, IsAvailable = true },
+            new Room { Id = 5, Number = 202, Floor = 2, RoomTypeId = 2, IsAvailable = true },
+            new Room { Id = 6, Number = 203, Floor = 2, RoomTypeId = 2, IsAvailable = true },
+            new Room { Id = 7, Number = 301, Floor = 3, RoomTypeId = 3, IsAvailable = true },
+            new Room { Id = 8, Number = 302, Floor = 3, RoomTypeId = 3, IsAvailable = true }
         );
 
         // 3. 5 Guests
