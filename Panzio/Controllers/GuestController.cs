@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Panzio.Data;
 using Panzio.DTOs;
-using Panzio.Models;
+using Panzio.Services;
 
 namespace Panzio.Controllers
 {
@@ -10,117 +8,77 @@ namespace Panzio.Controllers
     [ApiController]
     public class GuestController : ControllerBase
     {
-        private readonly HotelDbContext _context;
+        private readonly GuestService _guestService;
 
-        public GuestController(HotelDbContext context)
+        public GuestController(GuestService guestService)
         {
-            _context = context;
+            _guestService = guestService;
         }
 
-        // GET: api/Guest
+        // GET: api/Guest?page=1&pageSize=10
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<GuestGetDto>>> GetGuests()
+        public async Task<ActionResult<PagedResultDto<GuestGetDto>>> GetGuests(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10)
         {
-            var guests = await _context.Guests
-                .Select(guest => new GuestGetDto(
-                    guest.Id,
-                    guest.Name,
-                    guest.Email,
-                    guest.Phone,
-                    guest.RegisteredAt))
-                .ToListAsync();
-            
-            return Ok(guests);
+            return Ok(await _guestService.GetGuestsAsync(page, pageSize));
         }
 
         // GET: api/Guest/5
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GuestGetDto>> GetGuest(int id)
         {
-            var guest = await _context.Guests
-                .Where(guest => guest.Id == id)
-                .Select(guest => new GuestGetDto(
-                    guest.Id,
-                    guest.Name,
-                    guest.Email,
-                    guest.Phone,
-                    guest.RegisteredAt))
-                .FirstOrDefaultAsync();
-
-            if (guest == null)
-            {
-                return NotFound();
-            }
-
-            return guest;
+            var guest = await _guestService.GetGuestAsync(id);
+            return guest == null ? NotFound() : Ok(guest);
         }
 
         // PUT: api/Guest/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutGuest(int id, GuestPutDto dto)
         {
-            var guest = await _context.Guests.FindAsync(id);
-
-            if (guest == null)
+            var (found, errorCode, error) = await _guestService.UpdateGuestAsync(id, dto);
+            if (!found)
             {
                 return NotFound();
             }
-            guest.Name = dto.Name;
-            guest.Email = dto.Email;
-            guest.Phone = dto.Phone;
-            
-            await _context.SaveChangesAsync();
-            
-            return  NoContent();
+
+            if (errorCode.HasValue)
+            {
+                return StatusCode(errorCode.Value, error);
+            }
+
+            return NoContent();
         }
 
         // POST: api/Guest
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
         public async Task<ActionResult<GuestGetDto>> PostGuest(GuestPostDto dto)
         {
-            var guest = new Guest()
+            var (guest, errorCode, error) = await _guestService.CreateGuestAsync(dto);
+            if (errorCode.HasValue)
             {
-                Name = dto.Name,
-                Email = dto.Email,
-                Phone = dto.Phone
-            };
-            _context.Guests.Add(guest);
-            await _context.SaveChangesAsync();
-            
-            var createdDto = await _context.Guests
-                .Where(g => g.Id == guest.Id)
-                .Select(g => new GuestGetDto(
-                    g.Id,
-                    g.Name,
-                    g.Email,
-                    g.Phone,
-                    g.RegisteredAt))
-                .FirstAsync();
-            
-            return CreatedAtAction(nameof(GetGuest), new { id = guest.Id }, createdDto);
+                return StatusCode(errorCode.Value, error);
+            }
+
+            return CreatedAtAction(nameof(GetGuest), new { id = guest!.Id }, guest);
         }
 
         // DELETE: api/Guest/5
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGuest(int id)
         {
-            var guest = await _context.Guests.FindAsync(id);
-            if (guest == null)
+            var (found, errorCode, error) = await _guestService.DeleteGuestAsync(id);
+            if (!found)
             {
                 return NotFound();
             }
 
-            _context.Guests.Remove(guest);
-            await _context.SaveChangesAsync();
+            if (errorCode.HasValue)
+            {
+                return StatusCode(errorCode.Value, error);
+            }
 
             return NoContent();
-        }
-
-        private bool GuestExists(int id)
-        {
-            return _context.Guests.Any(e => e.Id == id);
         }
     }
 }

@@ -142,6 +142,20 @@ public class BookingService
         return (true, true, null);
     }
 
+    public async Task<(bool Success, string? Error)> DeleteBookingAsync(int id)
+    {
+        var booking = await _context.Bookings.FindAsync(id);
+        if (booking == null)
+        {
+            return (false, $"Booking with ID {id} does not exist.");
+        }
+
+        _context.Bookings.Remove(booking);
+        await _context.SaveChangesAsync();
+
+        return (true, null);
+    }
+
     // --- Reusable Validation & Domain Helpers ---
 
     public async Task<(string? Error, Room? Room, int Nights)> ValidateBookingAsync(

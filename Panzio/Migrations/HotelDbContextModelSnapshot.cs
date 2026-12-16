@@ -211,6 +211,9 @@ namespace Panzio.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.ToTable("Guests");
 
                     b.HasData(
@@ -308,14 +311,6 @@ namespace Panzio.Migrations
                             Comment = "Hatalmas apartman, nagyon segítőkész személyzet.",
                             CreatedAt = new DateTime(2026, 11, 6, 9, 30, 0, 0, DateTimeKind.Utc),
                             Rating = 5
-                        },
-                        new
-                        {
-                            Id = 4,
-                            BookingId = 4,
-                            Comment = "Lemondás után gyors ügyintézés.",
-                            CreatedAt = new DateTime(2026, 11, 18, 15, 20, 0, 0, DateTimeKind.Utc),
-                            Rating = 3
                         });
                 });
 
@@ -331,9 +326,8 @@ namespace Panzio.Migrations
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Number")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RoomTypeId")
                         .HasColumnType("INTEGER");
@@ -350,7 +344,7 @@ namespace Panzio.Migrations
                             Id = 1,
                             Floor = 1,
                             IsAvailable = true,
-                            Number = "101",
+                            Number = 101,
                             RoomTypeId = 1
                         },
                         new
@@ -358,7 +352,7 @@ namespace Panzio.Migrations
                             Id = 2,
                             Floor = 1,
                             IsAvailable = true,
-                            Number = "102",
+                            Number = 102,
                             RoomTypeId = 1
                         },
                         new
@@ -366,7 +360,7 @@ namespace Panzio.Migrations
                             Id = 3,
                             Floor = 1,
                             IsAvailable = false,
-                            Number = "103",
+                            Number = 103,
                             RoomTypeId = 1
                         },
                         new
@@ -374,7 +368,7 @@ namespace Panzio.Migrations
                             Id = 4,
                             Floor = 2,
                             IsAvailable = true,
-                            Number = "201",
+                            Number = 201,
                             RoomTypeId = 2
                         },
                         new
@@ -382,7 +376,7 @@ namespace Panzio.Migrations
                             Id = 5,
                             Floor = 2,
                             IsAvailable = true,
-                            Number = "202",
+                            Number = 202,
                             RoomTypeId = 2
                         },
                         new
@@ -390,7 +384,7 @@ namespace Panzio.Migrations
                             Id = 6,
                             Floor = 2,
                             IsAvailable = true,
-                            Number = "203",
+                            Number = 203,
                             RoomTypeId = 2
                         },
                         new
@@ -398,7 +392,7 @@ namespace Panzio.Migrations
                             Id = 7,
                             Floor = 3,
                             IsAvailable = true,
-                            Number = "301",
+                            Number = 301,
                             RoomTypeId = 3
                         },
                         new
@@ -406,7 +400,7 @@ namespace Panzio.Migrations
                             Id = 8,
                             Floor = 3,
                             IsAvailable = true,
-                            Number = "302",
+                            Number = 302,
                             RoomTypeId = 3
                         });
                 });

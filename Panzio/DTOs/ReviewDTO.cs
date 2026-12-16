@@ -15,7 +15,7 @@ public record ReviewGetDto(
 );
 
 public record ReviewPostDto(
-    [Required]
+    [Range(1, int.MaxValue)]
     int BookingId,
     
     [Required]

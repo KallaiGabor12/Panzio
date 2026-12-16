@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Panzio.Data;
 using Panzio.DTOs;
-using Panzio.Models;
+using Panzio.Services;
 
 namespace Panzio.Controllers
 {
@@ -10,118 +8,55 @@ namespace Panzio.Controllers
     [ApiController]
     public class ReviewController : ControllerBase
     {
-        private readonly HotelDbContext _context;
+        private readonly ReviewService _reviewService;
 
-        public ReviewController(HotelDbContext context)
+        public ReviewController(ReviewService reviewService)
         {
-            _context = context;
+            _reviewService = reviewService;
         }
 
-        // GET: api/Review
+        // GET: api/Review?page=1&pageSize=10
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<ReviewGetDto>>> GetReviews()
+        public async Task<ActionResult<PagedResultDto<ReviewGetDto>>> GetReviews(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10)
         {
-            var reviews = await _context.Reviews
-                .Select(review => new ReviewGetDto(
-                    review.Id,
-                    review.BookingId,
-                    review.Rating,
-                    review.Comment,
-                    review.CreatedAt))
-                .ToListAsync();
-
-            return Ok(reviews);
+            return Ok(await _reviewService.GetReviewsAsync(page, pageSize));
         }
 
         // GET: api/Review/5
         [HttpGet("{id:int}")]
         public async Task<ActionResult<ReviewGetDto>> GetReview(int id)
         {
-            var review = await _context.Reviews
-                .Where(r => r.Id == id)
-                .Select(r => new ReviewGetDto(
-                    r.Id,
-                    r.BookingId,
-                    r.Rating,
-                    r.Comment,
-                    r.CreatedAt))
-                .FirstOrDefaultAsync();
-
-            if (review == null)
-            {
-                return NotFound();
-            }
-
-            return review;
+            var review = await _reviewService.GetReviewAsync(id);
+            return review == null ? NotFound() : Ok(review);
         }
 
         // PUT: api/Review/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutReview(int id, ReviewPutDto dto)
         {
-            var review = await _context.Reviews.FindAsync(id);
-
-            if (review == null)
-            {
-                return NotFound();
-            }
-            
-            review.Rating = dto.Rating;
-            review.Comment = dto.Comment;
-            
-            await _context.SaveChangesAsync();
-            
-            return NoContent();
+            return await _reviewService.UpdateReviewAsync(id, dto) ? NoContent() : NotFound();
         }
 
         // POST: api/Review
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
         public async Task<ActionResult<ReviewGetDto>> PostReview(ReviewPostDto dto)
         {
-            var review = new Review
+            var (review, errorCode, error) = await _reviewService.CreateReviewAsync(dto);
+            if (errorCode.HasValue)
             {
-                BookingId = dto.BookingId,
-                Rating = dto.Rating,
-                Comment = dto.Comment,
-                CreatedAt = DateTime.UtcNow
-            };
-            _context.Reviews.Add(review);
-            await _context.SaveChangesAsync();
-            
-            var createdDto = await  _context.Reviews
-                .Where(r => r.Id == review.Id)
-                .Select(r => new ReviewGetDto(
-                    r.Id,
-                    r.BookingId,
-                    r.Rating,
-                    r.Comment,
-                    r.CreatedAt))
-                .FirstAsync();
+                return StatusCode(errorCode.Value, error);
+            }
 
-            return CreatedAtAction(nameof(GetReview), new { id = review.Id }, createdDto);
+            return CreatedAtAction(nameof(GetReview), new { id = review!.Id }, review);
         }
 
         // DELETE: api/Review/5
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteReview(int id)
         {
-            var review = await _context.Reviews.FindAsync(id);
-            if (review == null)
-            {
-                return NotFound();
-            }
-
-            _context.Reviews.Remove(review);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
-        }
-
-        private bool ReviewExists(int id)
-        {
-            return _context.Reviews.Any(e => e.Id == id);
+            return await _reviewService.DeleteReviewAsync(id) ? NoContent() : NotFound();
         }
     }
 }

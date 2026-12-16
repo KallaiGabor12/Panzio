@@ -21,8 +21,10 @@ namespace Panzio.Controllers
         }
 
         // GET: api/Bookings
-        [HttpGet("page/{page:int}/size/{pageSize:int}")]
-        public async Task<ActionResult<IEnumerable<BookingGetDto>>> GetBookings(int  page, int pageSize)
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<BookingGetDto>>> GetBookings(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10)
         {
             var books = await _bookingService.GetBookingsAsync(page, pageSize);
             return Ok(books);
@@ -93,8 +95,9 @@ namespace Panzio.Controllers
             return CreatedAtAction(nameof(GetBooking), new { id = createdDto.Id }, createdDto);
         }
         // PATCH: api/Bookings/5/status
-        [HttpPatch("{id:int}/status/{newStatus}")]
-        public async Task<IActionResult> UpdateBookingStatus(int id, BookingStatus newStatus)
+        [HttpPatch("{id:int}")]
+        public async Task<IActionResult> UpdateBookingStatus(int id,
+          [FromQuery] BookingStatus newStatus)
         {
             var (found, success, error) = await _bookingService.UpdateStatusAsync(id, newStatus);
 
@@ -115,14 +118,12 @@ namespace Panzio.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteBooking(int id)
         {
-            var booking = await _context.Bookings.FindAsync(id);
-            if (booking == null)
+            var (success, error) = await _bookingService.DeleteBookingAsync(id);
+            if (!success)
             {
-                return NotFound();
+                return NotFound(error);
             }
-            _context.Bookings.Remove(booking);
-            await _context.SaveChangesAsync();
-            
+
             return NoContent();
         }
     }

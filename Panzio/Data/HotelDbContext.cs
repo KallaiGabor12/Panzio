@@ -47,6 +47,10 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             .HasIndex(rev => rev.BookingId)
             .IsUnique();
 
+        modelBuilder.Entity<Guest>()
+            .HasIndex(guest => guest.Email)
+            .IsUnique();
+
         // Store BookingStatus as string or int (int by default; string is more readable in DB)
         modelBuilder.Entity<Booking>()
             .Property(b => b.Status)
@@ -132,12 +136,11 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             new Booking { Id = 10, GuestId = 5, RoomId = 7, CheckIn = new DateOnly(2027, 1, 2), CheckOut = new DateOnly(2027, 1, 5), NumberOfGuests = 6, Status = BookingStatus.Pending, TotalPrice = 195000m, CreatedAt = new DateTime(2026, 12, 7, 18, 15, 0, DateTimeKind.Utc) }
         );
 
-        // 5. 4 Reviews
+        // 5. 3 Reviews for completed bookings
         modelBuilder.Entity<Review>().HasData(
             new Review { Id = 1, BookingId = 1, Rating = 5, Comment = "Tiszta, csendes szoba, kiváló ár-érték arány.", CreatedAt = new DateTime(2026, 10, 5, 10, 0, 0, DateTimeKind.Utc) },
             new Review { Id = 2, BookingId = 2, Rating = 4, Comment = "Kényelmes volt a családnak, bőséges reggeli.", CreatedAt = new DateTime(2026, 10, 14, 11, 0, 0, DateTimeKind.Utc) },
-            new Review { Id = 3, BookingId = 3, Rating = 5, Comment = "Hatalmas apartman, nagyon segítőkész személyzet.", CreatedAt = new DateTime(2026, 11, 6, 9, 30, 0, DateTimeKind.Utc) },
-            new Review { Id = 4, BookingId = 4, Rating = 3, Comment = "Lemondás után gyors ügyintézés.", CreatedAt = new DateTime(2026, 11, 18, 15, 20, 0, DateTimeKind.Utc) }
+            new Review { Id = 3, BookingId = 3, Rating = 5, Comment = "Hatalmas apartman, nagyon segítőkész személyzet.", CreatedAt = new DateTime(2026, 11, 6, 9, 30, 0, DateTimeKind.Utc) }
         );
     }
 }

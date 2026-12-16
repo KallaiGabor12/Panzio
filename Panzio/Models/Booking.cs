@@ -1,13 +1,23 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Panzio.Models;
 public enum BookingStatus
 {
+    [Display(Name = "Pending")]
     Pending,    // függő
+    
+    [Display(Name = "Confirmed")]
     Confirmed,  // megerősített
+    
+    [Display(Name = "Checked In")]
     CheckedIn,  // bejelentkezett
+    
+    [Display(Name = "Checked Out")]
     CheckedOut, // kijelentkezett
+    
+    [Display(Name = "Cancelled")]
     Cancelled   // lemondott
 }
 
