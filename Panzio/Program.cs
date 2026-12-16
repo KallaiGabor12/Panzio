@@ -22,6 +22,7 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<GuestService>();
 builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<ReportsService>();
 
 builder.Services.AddControllers();
 
