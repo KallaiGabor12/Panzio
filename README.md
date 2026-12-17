@@ -28,7 +28,7 @@ The application follows a clean, layered architecture using Dependency Injection
 * **.NET 10** / ASP.NET Core Web API
 * **Entity Framework Core** (Code First + Migrations)
 * **SQLite** (`hotel.db`)
-* **Swagger / OpenAPI** & **`Panzio.http`** for API exploration and testing
+* **Swagger / **`Panzio.http`** for API exploration and testing
 
 ## Getting Started
 
