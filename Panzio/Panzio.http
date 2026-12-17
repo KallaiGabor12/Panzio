@@ -1,6 +1,345 @@
-@Panzio_HostAddress = http://localhost:5020
+@baseUrl = http://localhost:5020
+# Update the port above to match your launchSettings.json (e.g. https://localhost:7001)
 
-GET {{Panzio_HostAddress}}/weatherforecast/
+###############################################################################
+# 1. ROOM TYPES (/api/RoomType)
+###############################################################################
+
+### Get all room types
+GET {{baseUrl}}/api/RoomType
 Accept: application/json
 
-###
+### Get room type by ID
+GET {{baseUrl}}/api/RoomType/1
+Accept: application/json
+
+### Get room type by ID (404 Not Found)
+GET {{baseUrl}}/api/RoomType/9999
+Accept: application/json
+
+### Create room type (Success)
+POST {{baseUrl}}/api/RoomType
+Content-Type: application/json
+
+{
+  "name": "Deluxe Suite",
+  "capacity": 4,
+  "pricePerNight": 45000.00,
+  "description": "Spacious suite with balcony and living area."
+}
+
+### Create room type (400 Bad Request - invalid capacity and price)
+POST {{baseUrl}}/api/RoomType
+Content-Type: application/json
+
+{
+  "name": "Invalid Type",
+  "capacity": 20,
+  "pricePerNight": -100,
+  "description": "Should fail validation."
+}
+
+### Update room type (Success)
+PUT {{baseUrl}}/api/RoomType/1
+Content-Type: application/json
+
+{
+  "name": "Standard Single",
+  "capacity": 1,
+  "pricePerNight": 18000.00,
+  "description": "Updated single room description."
+}
+
+### Delete room type (404 Not Found)
+DELETE {{baseUrl}}/api/RoomType/9999
+
+
+###############################################################################
+# 2. ROOMS (/api/Room)
+###############################################################################
+
+### Get all rooms
+GET {{baseUrl}}/api/Room
+Accept: application/json
+
+### Get room by ID
+GET {{baseUrl}}/api/Room/1
+Accept: application/json
+
+### Get room by ID (404 Not Found)
+GET {{baseUrl}}/api/Room/9999
+Accept: application/json
+
+### Create room (Success)
+POST {{baseUrl}}/api/Room
+Content-Type: application/json
+
+{
+  "number": 305,
+  "floor": 3,
+  "roomTypeId": 1,
+  "isAvailable": true
+}
+
+### Update room (Success)
+PUT {{baseUrl}}/api/Room/1
+Content-Type: application/json
+
+{
+  "number": 101,
+  "floor": 1,
+  "roomTypeId": 1,
+  "isAvailable": true
+}
+
+### Delete room (404 Not Found)
+DELETE {{baseUrl}}/api/Room/9999
+
+
+###############################################################################
+# 3. GUESTS (/api/Guest)
+###############################################################################
+
+### Get guests (paged)
+GET {{baseUrl}}/api/Guest?page=1&pageSize=10
+Accept: application/json
+
+### Get guest by ID
+GET {{baseUrl}}/api/Guest/1
+Accept: application/json
+
+### Get guest by ID (404 Not Found)
+GET {{baseUrl}}/api/Guest/9999
+Accept: application/json
+
+### Create guest (Success)
+POST {{baseUrl}}/api/Guest
+Content-Type: application/json
+
+{
+  "name": "Kiss Anna",
+  "email": "kiss.anna.test@example.com",
+  "phone": "+36301234567"
+}
+
+### Create guest (409 Conflict - duplicate email)
+POST {{baseUrl}}/api/Guest
+Content-Type: application/json
+
+{
+  "name": "Kiss Anna Duplicate",
+  "email": "kiss.anna.test@example.com",
+  "phone": "+36309998877"
+}
+
+### Create guest (400 Bad Request - invalid email)
+POST {{baseUrl}}/api/Guest
+Content-Type: application/json
+
+{
+  "name": "Bad Email Guest",
+  "email": "not-an-email",
+  "phone": null
+}
+
+### Update guest (Success)
+PUT {{baseUrl}}/api/Guest/1
+Content-Type: application/json
+
+{
+  "name": "Kiss Anna Updated",
+  "email": "kiss.anna.updated@example.com",
+  "phone": "+36307654321"
+}
+
+### Delete guest (409 Conflict if guest has bookings)
+DELETE {{baseUrl}}/api/Guest/1
+
+### Delete guest (404 Not Found)
+DELETE {{baseUrl}}/api/Guest/9999
+
+
+###############################################################################
+# 4. BOOKINGS (/api/Bookings)
+###############################################################################
+
+### Get bookings (paged)
+GET {{baseUrl}}/api/Bookings?page=1&pageSize=10
+Accept: application/json
+
+### Get bookings filtered by guest, status, and date period
+GET {{baseUrl}}/api/Bookings?page=1&pageSize=10&guestId=1&status=Confirmed&periodStart=2027-01-01&periodEnd=2027-12-31
+Accept: application/json
+
+### Get booking by ID
+GET {{baseUrl}}/api/Bookings/1
+Accept: application/json
+
+### Get booking by ID (404 Not Found)
+GET {{baseUrl}}/api/Bookings/9999
+Accept: application/json
+
+### Create booking (Success)
+POST {{baseUrl}}/api/Bookings
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 1,
+  "checkIn": "2027-06-10",
+  "checkOut": "2027-06-14",
+  "numberOfGuests": 1
+}
+
+### Create booking (400 Bad Request - checkOut <= checkIn)
+POST {{baseUrl}}/api/Bookings
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 1,
+  "checkIn": "2027-06-14",
+  "checkOut": "2027-06-10",
+  "numberOfGuests": 1
+}
+
+### Create booking (404 Not Found - non-existent guest)
+POST {{baseUrl}}/api/Bookings
+Content-Type: application/json
+
+{
+  "guestId": 9999,
+  "roomId": 1,
+  "checkIn": "2027-07-01",
+  "checkOut": "2027-07-05",
+  "numberOfGuests": 1
+}
+
+### Create booking (409 Conflict - overlapping dates on same room)
+POST {{baseUrl}}/api/Bookings
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 1,
+  "checkIn": "2027-06-12",
+  "checkOut": "2027-06-16",
+  "numberOfGuests": 1
+}
+
+### Create booking (409 Conflict - exceeds room capacity)
+POST {{baseUrl}}/api/Bookings
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 1,
+  "checkIn": "2027-08-01",
+  "checkOut": "2027-08-03",
+  "numberOfGuests": 10
+}
+
+### Update booking (Success)
+PUT {{baseUrl}}/api/Bookings/1
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 1,
+  "checkIn": "2027-06-10",
+  "checkOut": "2027-06-15",
+  "numberOfGuests": 1
+}
+
+### Update booking status (Pending -> Confirmed)
+PATCH {{baseUrl}}/api/Bookings/1?newStatus=Confirmed
+
+### Update booking status (409 Conflict - invalid transition)
+PATCH {{baseUrl}}/api/Bookings/1?newStatus=CheckedOut
+
+### Delete booking (404 Not Found)
+DELETE {{baseUrl}}/api/Bookings/9999
+
+
+###############################################################################
+# 5. REVIEWS (/api/Review)
+###############################################################################
+
+### Get reviews (paged)
+GET {{baseUrl}}/api/Review?page=1&pageSize=10
+Accept: application/json
+
+### Get review by ID
+GET {{baseUrl}}/api/Review/1
+Accept: application/json
+
+### Create review (Success - requires a CheckedOut booking without a review)
+POST {{baseUrl}}/api/Review
+Content-Type: application/json
+
+{
+  "bookingId": 1,
+  "rating": 5,
+  "comment": "Clean room, friendly staff, great breakfast!"
+}
+
+### Create review (400 Bad Request - rating out of range)
+POST {{baseUrl}}/api/Review
+Content-Type: application/json
+
+{
+  "bookingId": 1,
+  "rating": 6,
+  "comment": "Rating must be between 1 and 5."
+}
+
+### Create review (404 Not Found - non-existent booking)
+POST {{baseUrl}}/api/Review
+Content-Type: application/json
+
+{
+  "bookingId": 9999,
+  "rating": 4,
+  "comment": "Booking does not exist."
+}
+
+### Update review
+PUT {{baseUrl}}/api/Review/1
+Content-Type: application/json
+
+{
+  "rating": 4,
+  "comment": "Updated review comment."
+}
+
+### Delete review (404 Not Found)
+DELETE {{baseUrl}}/api/Review/9999
+
+
+###############################################################################
+# 6. REPORTS (/api/Reports)
+###############################################################################
+
+### Room type occupancy report (paged)
+GET {{baseUrl}}/api/Reports/room-type-occupancy?periodStart=2026-01-01&periodEnd=2026-12-31&page=1&pageSize=10
+Accept: application/json
+
+### Room type occupancy report (400 Bad Request - missing dates)
+GET {{baseUrl}}/api/Reports/room-type-occupancy
+Accept: application/json
+
+### Revenue report
+GET {{baseUrl}}/api/Reports/revenue?periodStart=2026-01-01&periodEnd=2026-12-31
+Accept: application/json
+
+### Revenue report (400 Bad Request - same start and end date)
+GET {{baseUrl}}/api/Reports/revenue?periodStart=2026-07-01&periodEnd=2026-07-01
+Accept: application/json
+
+### Room average ratings report
+GET {{baseUrl}}/api/Reports/room-average-ratings
+Accept: application/json
+
+### Top guests report (paged)
+GET {{baseUrl}}/api/Reports/top-guests?page=1&pageSize=10
+Accept: application/json
